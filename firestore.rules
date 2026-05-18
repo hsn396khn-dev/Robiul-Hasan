@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Master Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidMessage(data) {
+      return data.keys().hasAll(['senderName', 'content', 'timestamp', 'app', 'userId']) &&
+             data.keys().size() <= 10 &&
+             data.userId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() <= 100 &&
+             data.content is string && data.content.size() <= 10000 &&
+             data.timestamp is number &&
+             data.app in ['WhatsApp', 'Messenger', 'Telegram', 'Signal', 'SMS', 'Viber'];
+    }
+
+    function isValidCallLog(data) {
+      return data.keys().hasAll(['callerName', 'timestamp', 'app', 'type', 'userId']) &&
+             data.userId == request.auth.uid &&
+             data.callerName is string && data.callerName.size() <= 100 &&
+             data.app is string && data.app.size() <= 50 &&
+             data.type in ['voice', 'video'] &&
+             (!('status' in data) || data.status in ['missed', 'incoming', 'outgoing']);
+    }
+
+    function isValidUserConfig(data) {
+      return data.keys().hasAll(['userId', 'securityLevel']) &&
+             data.userId == request.auth.uid &&
+             data.securityLevel in ['Standard', 'Military', 'Elite'];
+    }
+
+    // --- Collections ---
+
+    // Parent match for users
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+
+      match /messages/{messageId} {
+        allow read, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(messageId) && isValidMessage(incoming());
+        allow update: if isOwner(userId) && isValidMessage(incoming()) &&
+                        incoming().diff(existing()).affectedKeys().hasOnly(['isDeleted', 'isEdited', 'originalContent']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /calls/{callId} {
+        allow read, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(callId) && isValidCallLog(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /config/main {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidUserConfig(incoming());
+      }
+    }
+  }
+}

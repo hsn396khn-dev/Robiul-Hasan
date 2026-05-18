@@ -1,0 +1,6 @@
+{
+  "name": "OmniComm Secure",
+  "description": "A unified, privacy-first communication hub for monitoring messages and recovering deleted content with military-grade aesthetic security.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

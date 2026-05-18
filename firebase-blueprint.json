@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "Message": {
+      "title": "Message",
+      "description": "A communication message captured from an integrated app.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "content": { "type": "string" },
+        "originalContent": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "app": { "type": "string", "enum": ["WhatsApp", "Messenger", "Telegram", "Signal", "SMS", "Viber"] },
+        "isDeleted": { "type": "boolean" },
+        "isEdited": { "type": "boolean" },
+        "userId": { "type": "string" }
+      },
+      "required": ["senderName", "content", "timestamp", "app", "userId"]
+    },
+    "CallLog": {
+      "title": "CallLog",
+      "description": "A log of a voice or video call.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "callerName": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "app": { "type": "string" },
+        "type": { "type": "string", "enum": ["voice", "video"] },
+        "status": { "type": "string", "enum": ["missed", "incoming", "outgoing"] },
+        "duration": { "type": "number" },
+        "userId": { "type": "string" }
+      },
+      "required": ["callerName", "timestamp", "app", "type", "userId"]
+    },
+    "UserConfig": {
+      "title": "UserConfig",
+      "description": "Security and notification settings for the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monitoredApps": { "type": "array", "items": { "type": "string" } },
+        "securityLevel": { "type": "string", "enum": ["Standard", "Military", "Elite"] },
+        "language": { "type": "string" }
+      },
+      "required": ["userId", "securityLevel"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Messages belonging to a specific user."
+    },
+    "/users/{userId}/calls/{callId}": {
+      "schema": "CallLog",
+      "description": "Call logs belonging to a specific user."
+    },
+    "/users/{userId}/config/main": {
+      "schema": "UserConfig",
+      "description": "User specific configurations."
+    }
+  }
+}
